@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中国古代数理科技时间线可视化</title>
+    <style>
+        /* 全局样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", "宋体", sans-serif;
+        }
+        body {
+            /* 古风渐变背景 + 纹理底图 */
+            background: linear-gradient(rgba(248, 245, 240, 0.9), rgba(242, 237, 230, 0.9)), 
+                        url('https://img0.baidu.com/it/u=846723726,2516320906&fm=253&fmt=auto&app=138&f=JPEG?w=800&h=1422');
+            background-size: cover;
+            background-attachment: fixed;
+            background-position: center;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            /* 半透明白底 + 模糊效果 */
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(8px);
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        h1 {
+            text-align: center;
+            color: #8B4513;
+            margin-bottom: 30px;
+            font-size: 30px;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+            letter-spacing: 2px;
+        }
+
+        /* 检索栏样式 */
+        .search-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 15px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 8px;
+            border: 1px solid #eee;
+        }
+        .category-filter select, .year-jump input, .year-jump button {
+            padding: 8px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .category-filter select:focus, .year-jump input:focus {
+            outline: none;
+            border-color: #cd853f;
+            box-shadow: 0 0 5px rgba(205,133,63,0.3);
+        }
+        .year-jump button {
+            background-color: #cd853f;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        .year-jump button:hover {
+            background-color: #b76f3a;
+        }
+
+        /* 时间线核心样式 */
+        .timeline {
+            position: relative;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px 0;
+        }
+        /* 时间线竖线（古风棕色） */
+        .timeline::after {
+            content: '';
+            position: absolute;
+            width: 6px;
+            background: linear-gradient(to bottom, #8B4513, #cd853f);
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            margin-left: -3px;
+            border-radius: 3px;
+            box-shadow: 0 0 8px rgba(139,69,19,0.3);
+        }
+        /* 时间节点样式 */
+        .timeline-item {
+            padding: 10px 40px;
+            position: relative;
+            width: 50%;
+            box-sizing: border-box;
+            margin-bottom: 25px;
+        }
+        /* 节点圆点 */
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border: 4px solid #8B4513;
+            border-radius: 50%;
+            top: 15px;
+            z-index: 1;
+            box-shadow: 0 0 8px rgba(139,69,19,0.4);
+        }
+        /* 左侧节点 */
+        .left {
+            left: 0;
+        }
+        /* 右侧节点 */
+        .right {
+            left: 50%;
+        }
+        /* 调整圆点位置 */
+        .left::after {
+            right: -10px;
+        }
+        .right::after {
+            left: -10px;
+        }
+        /* 节点内容卡片（古风样式） */
+        .timeline-content {
+            padding: 20px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 8px;
+            box-shadow: 0 3px 15px rgba(139,69,19,0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(205,133,63,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        /* 卡片顶部古风装饰条 */
+        .timeline-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(to right, #8B4513, #cd853f, #8B4513);
+        }
+        .timeline-content:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(139,69,19,0.15);
+            border-color: rgba(139,69,19,0.3);
+        }
+        .timeline-content h2 {
+            color: #8B4513;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+        .timeline-content .period {
+            color: #8B4513;
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .timeline-content .person {
+            color: #3E2723;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .timeline-content p {
+            color: #5D4037;
+            line-height: 1.5;
+        }
+
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.6);
+            z-index: 100;
+            backdrop-filter: blur(3px);
+        }
+        .modal-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255,255,250,0.98);
+    padding: 30px;
+    border-radius: 10px;
+    max-width: 700px;
+    width: 90%;
+    line-height: 1.8;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    border: 1px solid #eee;
+    max-height: 80vh; 
+    overflow-y: auto; 
+    overflow-x: hidden;
+}
+         .modal-content::-webkit-scrollbar {
+    width: 6px;
+}
+.modal-content::-webkit-scrollbar-thumb {
+    background: #bbb;
+    border-radius: 3px;
+}
+.modal-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #8B4513;
+            transition: color 0.3s;
+        }
+        .close-btn:hover {
+            color: #cd853f;
+        }
+        .modal-content h3 {
+            color: #8B4513;
+            margin-bottom: 15px;
+            font-size: 22px;
+            border-bottom: 2px solid #f0e6d6;
+            padding-bottom: 10px;
+        }
+        .modal-content p {
+            margin: 8px 0;
+            color: #3E2723;
+        }
+        .modal-content strong {
+            color: #8B4513;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏮 中国古代数理科技时间线可视化</h1>
+
+        <!-- 分类检索 + 年代跳转 -->
+        <div class="search-bar">
+            <div class="category-filter">
+                <label>分类检索：</label>
+                <select id="categorySelect">
+                    <option value="all">全部领域</option>
+                    <option value="math">数学</option>
+                    <option value="astro">天文历法</option>
+                    <option value="phy">物理综合科技</option>
+                </select>
+            </div>
+            <div class="year-jump">
+                <label>年代跳转：</label>
+                <input type="text" id="yearInput" placeholder="输入朝代/年份">
+                <button onclick="jumpToYear()">跳转</button>
+            </div>
+        </div>
+
+        <!-- 时间线主体（按时间顺序完整录入） -->
+        <div class="timeline" id="timelineContainer">
+            <!-- ========== 战国 ========== -->
+            <!-- 天文历法：二十八宿体系 & 甘石星经 -->
+            <div class="timeline-item left" data-category="astro" data-year="战国">
+                <div class="timeline-content" onclick="openModal(
+    '二十八宿体系 &《甘石星经》',
+    '战国',
+    '甘德（齐）、石申（魏）',
+    `1.建立完整二十八宿坐标体系
+划分全天星空为二十八宿，构建了一套完整的天体定位坐标系，古人依靠二十八宿标记日月五星运行位置，用于历法推算、天象观测，是中国古代天文观测的基础框架。
+2.精确记录海量恒星数据
+全书系统记载八百余颗恒星，精准标注恒星坐标、亮度、出没规律；甘德、石申实测记录120多颗恒星的赤道坐标，是世界上最早定量记录恒星位置的文献。
+3.最早发现木卫相关现象
+甘德观测到木星身边的卫星，比西方伽利略用望远镜发现木卫早近两千年，是人类肉眼观测行星卫星的最早记录。
+4.系统观测行星运行规律
+详细记录木、火、土、金、水五大行星的运行周期、顺行逆行变化，总结行星出没规律，用于预测天象、校正历法。
+5.区分星等、划分星官
+对恒星明暗做分级描述，把星空划分为多个星官，形成系统化星区划分逻辑，搭建中国独有的星官体系。`,
+    `1.世界现存最早的系统性天文学专著
+早于古希腊天文学著作，是先秦天文成就集大成之作，证明中国古代拥有成熟、定量的天文观测体系，打破 “古代只有经验无系统理论” 的认知。
+2.奠定中国古代星象、历法根基
+后世浑天仪、授时历、历朝天文观测全部沿用二十八宿体系，两千余年官方天文、历法、授时工作均以此书观测数据为基础。
+3.开创天文实测传统
+区别于单纯占卜星象，本书以实地观测、数据记录为核心，确立中国古代 “实测为本” 的天文学研究思路。
+4.深远影响东亚古代天文体系
+二十八宿星官体系传播至朝鲜、日本、越南，成为整个东亚古代天文、历法、星象文化的通用标准。
+5.佐证古代数理算法水平
+恒星坐标测算、行星周期计算需要大量算术、几何运算，侧面反映战国时期算学、测量学已经达到很高水准。`,
+    `《甘石星经》`
+)">
+                    <h2>二十八宿体系、甘石星经</h2>
+                    <div class="period">战国</div>
+                    <div class="person">甘德、石申</div>
+                    <p>早期天文观测经典成果</p>
+                </div>
+            </div>
+
+            <!-- 物理科技：考工记 -->
+            <div class="timeline-item right" data-category="phy" data-year="战国">
+                <div class="timeline-content" onclick="openModal(
+                    '《考工记》力学与声学',
+                    '战国',
+                    '佚名，齐国官营手工业匠人集体总结编撰，是《周礼》中 “冬官” 篇留存文本',
+                     `1. 力学规律总结
+车轮阻力理论：记载车轮形制与地面摩擦力的关系，提出轮圈弧度、辐条倾斜角度会直接影响车辆行驶阻力；区分平地、泥泞路面适配的车轮尺寸，是世界早期滚动摩擦定量总结。
+箭矢空气动力学：完整记录箭矢各部件配比（箭杆粗细、箭羽大小、箭头重量）对飞行轨迹、稳定性的影响；提出箭羽不对称会造成箭矢偏移，是最早的空气阻力、平衡力学观测。
+杠杆与配重应用：记载权衡（天平、杆秤）的配重原理，区分等臂、不等臂杠杆的称重逻辑；描述冶金鼓风皮囊的杠杆传动结构。
+2. 声学物理成就
+系统总结金属、丝竹、陶土器物厚度、长度、空腔体积与发声频率的对应关系：
+铜钟：钟壁厚薄决定音调，薄钟音高、厚钟音沉，腔体大小影响共鸣；
+琴弦：弦长、粗细、张力直接改变音高，奠定古代编钟、琴瑟调音理论；
+陶埙：空腔容积、开孔数量控制音阶，完整记录共鸣原理。
+3. 材料与工艺物理
+记载青铜合金配比 “六齐”：不同铜锡比例适配钟、鼎、兵器、铜镜，掌握合金硬度、韧性变化规律，是世界最早金属材料配比文献；同时记录木材、皮革、陶瓷的热胀冷缩、干湿形变特性。 `,
+                    `1.国内现存最早手工业 + 基础物理综合文献
+弥补先秦物理理论史料空白，打破 “中国古代只有经验、无物理规律总结” 的认知误区，证明战国已形成系统化实验观测思维。
+2.构建古代工程物理体系
+力学、声学、材料学理论直接指导两千余年官营手工业，后世造车、铸钟、冶金全部沿用《考工记》的观测结论。
+3.兼具数理算法价值
+器物尺寸、合金比例、音律测算都配套精密算术、几何计算，是古代算学应用于物理实践的典型代表。
+4.东亚古代工艺理论源头
+这套声学、力学标准随礼乐文化传入朝鲜、日本，长期作为古代手工业制作规范。`,
+                    '《考工记》（《周礼・冬官考工记》）'
+                )">
+                    <h2>《考工记》</h2>
+                    <div class="period">战国</div>
+                    <div class="person">佚名</div>
+                    <p>早期力学、声学知识记录</p>
+                </div>
+            </div>
+
+            <!-- 物理科技：墨经 -->
+            <div class="timeline-item left" data-category="phy" data-year="战国">
+                <div class="timeline-content" onclick="openModal(
+                    '《墨经》光学与力学',
+                    '战国',
+                    '墨子及弟子',
+                    `（一）力学贡献
+1.定义力的概念
+首次提出 “力，形之所以奋也”，指出力是使物体发生运动、产生形变的根本原因，是中国最早对 “力” 做出科学概括的记载。
+2.杠杆原理
+详细分析秤、撬棍等工具，区分杠杆支点、力臂、重臂，阐述 “权重相若则平衡”，解释省力、费力的规律，早于阿基米德杠杆理论。
+3.浮体原理
+观察船只漂浮现象，提出物体浮力与自身重量、排开液体的对应关系，初步揭示浮沉规律。
+4.重心理论
+研究圆球、斜面、器物稳定条件，提出物体平衡与重心位置直接相关，解释不倒、倾倒现象。
+（二）光学贡献
+1.小孔成像
+世界最早完整记录小孔成像实验，准确描述光沿直线传播，解释倒立实像形成的全过程，奠定几何光学基础。
+2.镜面成像规律
+系统研究平面镜、凹面镜、凸面镜：
+  平面镜：物与像大小相等、左右相反；
+  凹面镜：区分焦点内外，分别形成放大、缩小实像与虚像；
+  凸面镜：统一成缩小正立虚像。
+完整梳理不同曲面镜成像特点，是古代光学里程碑。`,
+                   `1.书中光学篇章是全世界现存最早、体系完整的几何光学系统性论述，领先同期西方相关研究数百年；
+2.囊括力学、光学多项原创性科学总结，代表先秦时代物理学发展的最高水平；
+3.以生产劳动、实操实验为依据，形成 “观察 — 实验 — 总结规律” 的朴素科学思维，是中国古代科技实证思想的典范。`,
+                    '《墨经》，包含《经上》《经下》《经说上》《经说下》四篇，收录于《墨子》全书'
+                )">
+                    <h2>《墨经》</h2>
+                    <div class="period">战国</div>
+                    <div class="person">墨子及弟子</div>
+                    <p>先秦光学、力学集大成</p>
+                </div>
+            </div>
+
+            <!-- 数学：算筹、十进位值制、周髀算经 -->
+            <div class="timeline-item right" data-category="math" data-year="战国">
+                <div class="timeline-content" onclick="openModal(
+                    '算筹、十进位值制与勾股定理',
+                    '上古至战国',
+                    '商高、历代先民',
+                    '形成成熟十进位值制与算筹计算体系；提出“勾三股四弦五”勾股特例。',
+                    '奠定中国古代两千余年计算体系，影响深远。',
+                    '《清华简《算表》是战国时期算筹乘法专用算表，印证当时十进制算筹计算体系已经高度完善；《孙子算经》系统记载算筹摆放、四则运算实操规则。'
+                )">
+                    <h2>算筹、十进位值制、勾股定理</h2>
+                    <div class="period">上古至战国</div>
+                    <div class="person">商高、历代先民</div>
+                    <p>古代数学计算体系奠基</p>
+                </div>
+            </div>
+
+            <!-- ========== 西汉 ========== -->
+            <!-- 天文历法：浑仪、太初历 -->
+            <div class="timeline-item left" data-category="astro" data-year="西汉">
+                <div class="timeline-content" onclick="openModal(
+                    '浑仪创制与《太初历》',
+                    '西汉',
+                    '落下闳',
+                   `1. 创制西汉实用浑仪
+落下闳创制汉代第一台完整、可实操的赤道式浑仪，搭建基础双层同心铜环结构，设有赤道、黄道刻度，主打天体位置实测。该仪器核心用于观测日月运行、二十八宿间距，精准测定太阳周年视运动轨迹，测算回归年真实时长，为历法修订提供精准天文实测数据，终结了此前无精密仪器、靠经验推算天象的落后方式。
+2. 修订历法、定型古代太阳历内核（《太初历》）
+依托浑仪实测数据，主持编撰西汉官方历法《太初历》，融合成熟的太阳历体系，是中国古代首部科学性极强的阴阳合历。核心成就：以太阳回归年365.25日为核心基准，确立以太阳黄道位置划分的二十四节气（纯太阳历体系）；改革传统置闰规则，解决了以往历法节气与四季天象、农耕时节脱节的问题，确立正月为岁首的纪年传统。` ,
+                     `1. 天文仪器层面：落下闳浑仪开创了中国古代赤道式天文观测体系，成为后世历代浑仪改良的蓝本，是汉代天文观测技术成熟的标志性成果。
+2. 历法体系层面：《太初历》定型的太阳历核心（回归年、二十四节气），奠定中国两千余年传统历法的底层框架，兼顾天文规律与农耕生产，沿用至今。
+3. 科学思想层面：确立“观象授时、实测定历”的实证天文思想，摆脱了主观臆测与神学附会，是西汉古代科技理性发展的重要标志。`,
+                    '《史记·天官书》《汉书·律历志》'
+                )">
+                    <h2>浑仪、《太初历》</h2>
+                    <div class="period">西汉</div>
+                    <div class="person">落下闳</div>
+                    <p>天文仪器与历法初步体系化</p>
+                </div>
+            </div>
+
+            <!-- 物理科技：淮南子 -->
+            <div class="timeline-item right" data-category="phy" data-year="西汉">
+                <div class="timeline-content" onclick="openModal(
+                    '《淮南子》物态变化记载',
+                    '西汉',
+                    '刘安（淮南王）及门客',
+                    '提出冰、水、水汽之间的物态相变循环现象。完整梳理出水三态循环转化规律，认识到温度是改变物质形态的关键条件，是古代对水循环、物态转变系统性的文字记录。',
+                    '是中国古代较早对自然界物态转化开展客观观测、系统归纳的文献，摒弃神怪附会，从自然本身解释雨雪冰雾的形成。',
+                    '《淮南子》'
+                )">
+                    <h2>《淮南子》</h2>
+                    <div class="period">西汉</div>
+                    <div class="person">刘安及门客</div>
+                    <p>热学与物态变化记录</p>
+                </div>
+            </div>
+
+            <!-- ========== 东汉 ========== -->
+            <!-- 数学：九章算术 -->
+            <div class="timeline-item left" data-category="math" data-year="东汉">
+                <div class="timeline-content" onclick="openModal(
+                    '《九章算术》',
+                    '成书定型于东汉，内容源自先秦至西汉历代数学家积累，经东汉学者整理定稿。',
+                    '张苍、耿寿昌：二人在前代数学成果基础上整理增补，最终编撰定稿《九章算术》',
+                     `1.内容框架
+全书共九章，收录 246 道贴合农耕、赋税、工程、商贸的实用应用题，覆盖土地测算、粮食换算、土木工程、物资分配等社会生产场景。
+2.核心数学创新
+完善分数四则运算、约分、通分整套计算法则，系统解决比例分配问题；
+世界最早提出负数概念，建立正负数加减运算法则；
+创立 “方程术”，完整构建多元线性方程组求解体系，配套消元计算方法；
+总结勾股测量、平面与立体图形面积体积计算公式，形成实用几何算法`,
+                    '标志中国古代数学形成完整体系，以算术、代数为核心，区别于古希腊几何体系，是东方传统数学的标志性经典。',
+                    '《九章算术》，后世刘徽、李淳风等均为其作注，进一步完善、阐释书中算法。'
+                )">
+                    <h2>《九章算术》</h2>
+                    <div class="period">东汉</div>
+                    <div class="person">张苍、耿寿昌</div>
+                    <p>古代数学体系正式确立</p>
+                </div>
+            </div>
+
+            <!-- 天文历法：张衡、乾象历 -->
+            <div class="timeline-item right" data-category="astro" data-year="东汉">
+                <div class="timeline-content" onclick="openModal(
+                    '张衡天文成果与刘洪《乾象历》',
+                    '东汉',
+                    '张衡、刘洪',
+                    ` （一）张衡相关成就
+1.创制漏水转水运浑象
+以水力齿轮驱动铜制天球模型，自动模拟日月星辰四季、昼夜运行，直观演示浑天说宇宙模型，是世界最早水力驱动的天象演示仪器。
+2.科学阐释月食成因
+在著作中明确提出月食由地球遮蔽日光形成（地影遮蔽月球），彻底摒弃神话迷信解释，是古代对月食原理最早的科学定论。
+配套著述《浑天仪图注》，完整记录浑象构造、浑天说天体运行理论。
+（二）刘洪与《乾象历》成就
+1.我国古代首次测算并记载月球运动不均匀性，发现月亮绕地速度时快时慢；
+2.将月球运行差数纳入历法计算，修正朔望月推算误差，大幅提升日食、月食预报准确度；
+3.《乾象历》是第一部考虑月球运动不均的历法，开创后世历法引入月亮迟疾差的范式。
+  (三）张衡的实测体系是刘洪历法突破的基础`,
+                   '深化天文观测与天体运行规律研究，推动历法精度提升。',
+                    '《浑天仪图注》、《乾象历》'
+                )">
+                    <h2>水运浑象、《乾象历》</h2>
+                    <div class="period">东汉</div>
+                    <div class="person">张衡、刘洪</div>
+                    <p>天文仪器与月球运动研究</p>
+                </div>
+            </div>
+
+            <!-- 物理科技：论衡 -->
+            <div class="timeline-item left" data-category="phy" data-year="东汉">
+                <div class="timeline-content" onclick="openModal(
+                    '《论衡》物理与磁学记载',
+                    '东汉',
+                    '王充',
+                     `1.力学相关研究
+细致分析箭矢射出后的运动状态，区分箭矢初速度与飞行过程中减速的变化规律，从阻力、惯性角度解读物体变速运动，是古代早期运动力学的观察记录。
+2.磁学重大记载
+书中现存最早对司南的明确文字记录，记述天然磁石指南的现象，留存了汉代磁石指向特性的原始史料，为指南针发展史提供关键文字佐证。
+3.破除天文与自然迷信
+针对当时流行的天人感应、天象灾异、日月神化等虚妄说法进行驳斥，以客观自然原理解释日食、雷电、云雨等天象，坚持物质本身的自然变化逻辑，拒绝用神鬼附会自然现象。`,
+                     `1.思想层面：树立古代朴素客观唯物自然观，冲击汉代泛滥的神学、谶纬迷信思想；
+2.科技史料层面：完整保存汉代早期磁学（司南）、运动力学的一手观测记录，是研究汉代物理认知的核心文献；
+3.科学思维层面：以日常观察、客观事实推导规律的实证思路，为古代自然科学研究提供思想范本。`,
+                    '《论衡》，其中《是应篇》记载司南，《效力篇》《说日篇》分别记录箭矢运动、天象客观解析相关内容。'
+                )">
+                    <h2>《论衡》</h2>
+                    <div class="period">东汉</div>
+                    <div class="person">王充</div>
+                    <p>力学、磁学与自然观论述</p>
+                </div>
+            </div>
+
+            <!-- ========== 三国魏晋南北朝 ========== -->
+            <!-- 数学：赵爽、刘徽、祖冲之父子 -->
+            <div class="timeline-item right" data-category="math" data-year="魏晋 南朝">
+                <div class="timeline-content" onclick="openModal(
+                    '割圆术、祖率与祖暅原理',
+                    '魏晋—南朝(中国古代几何学发展的巅峰阶段)',
+                     `赵爽（三国）：魏晋数学家，以弦图证明勾股定理
+刘徽（曹魏）：《九章算术注》作者，割圆术创立者
+祖冲之（南朝宋齐）：集前代几何成果，推算高精度圆周率
+祖暅（南朝，祖冲之子）：提出截面求积的祖暅原理`,
+                    `赵爽：勾股定理证明
+作 “勾股圆方图”（赵爽弦图），以面积相等法严谨证明勾股定理，用数形结合思路简化几何推导，成为后世勾股证明经典范式。
+刘徽：创立割圆术
+提出 “割之弥细，所失弥少，割之又割，以至于不可割，则与圆合体而无所失矣”；通过不断分割圆内接正多边形逼近圆面积，建立系统的极限几何算法，为圆周率精确计算奠定理论方法。收录于《九章算术注》。
+祖冲之：推算祖率
+沿用割圆术思路演算，将圆周率精确锁定在 3.1415926 与 3.1415927 之间，该数值被后世称作 “祖率”；同时给出圆周率近似分数密率、约率。
+祖暅：祖暅原理（截面求积原理）
+提出 “幂势既同，则积不容异”：两个等高几何体，若任意等高截面面积恒相等，则二者体积相等。依托该原理推导出球体精准体积计算公式，填补古代球体积算法空白`,
+                    `祖冲之的七位小数圆周率成果，保持世界数学领先水平近千年；
+割圆术首创古代极限思想，祖暅原理开创等积几何研究，标志中国古代平面、立体几何理论发展至顶峰；
+整套数形结合、极限、等积变换的数学思路，构建完整东方几何体系，深刻影响后世算学与工程测算。`,
+                    '《九章算术注》、《缀术》'
+                )">
+                    <h2>割圆术、祖率、祖暅原理</h2>
+                    <div class="period">魏晋—南朝</div>
+                    <div class="person">赵爽、刘徽、祖冲之父子</div>
+                    <p>几何与圆周率巅峰成就</p>
+                </div>
+            </div>
+
+            <!-- 天文历法：大明历与岁差 -->
+            <div class="timeline-item left" data-category="astro" data-year="南北朝">
+                <div class="timeline-content" onclick="openModal(
+                    '《大明历》与岁差应用',
+                    '南北朝',
+                    `何承天：南北朝天文学家，最早观测到冬至点缓慢西移的岁差现象，为理论打下观测基础；
+祖冲之：在前人观测基础上系统论证岁差，将其编入《大明历》，是首位把岁差纳入官方历法运算的学者。`,
+                     `1.发现岁差现象
+古人原本认为冬至恒星位置永久不变，何承天通过长期天文实测，发现冬至点会沿黄道缓慢向西偏移；祖冲之进一步完善观测数据，明确该现象即为岁差，根源是地轴缓慢摆动。
+2.首次将岁差正式纳入历法推算
+此前所有古代历法均忽略岁差，导致长年累月后节气、日月食推算出现明显偏差。祖冲之在编著《大明历》时，专门增设岁差算法，在计算回归年、恒星年、日月运行周期时计入冬至西移差值。
+3.《大明历》同步优化回归年、闰周测算，结合岁差修正，构建一套精度远超前代的全新历法体系。`,
+                    '修正传统历法偏差，大幅提升历法精准度。',
+                    '《大明历》'
+                )">
+                    <h2>《大明历》、岁差运用</h2>
+                    <div class="period">南北朝</div>
+                    <div class="person">何承天、祖冲之</div>
+                    <p>历法重要革新</p>
+                </div>
+            </div>
+
+            <!-- ========== 唐代 ========== -->
+            <!-- 天文历法：麟德历、大衍历、子午线测量 -->
+            <div class="timeline-item right" data-category="astro" data-year="唐朝">
+                <div class="timeline-content" onclick="openModal(
+                    '《麟德历》、子午线测量、《大衍历》',
+                    '唐代',
+                    '李淳风、僧一行',
+                     `1. 李淳风与《麟德历》
+废除前代繁杂的置闰分章体系，统一历法推算规则，大幅简化古代历法运算流程；统一回归年、朔望月计算标准，消除以往多部历法混用造成的测算混乱，成为唐初官方标准历法。同时他改良三层浑仪，为后续天文实测提供高精度观测工具。
+2. 僧一行主持子午线实测（世界首次）
+组织全国范围大地天文测量，选取南北多处观测点，同步测定日影长度、北极星高度，换算出子午线一度对应的地面距离。这是人类历史上第一次大规模子午线长度实地测算，证实 “地圆” 相关实测依据，开创大地天文学实测先河。
+3. 僧一行《大衍历》与水运浑天仪
+水运浑天仪：结合水力机械打造自动天象仪器，可模拟日月五星运行，兼具计时报时功能；
+《大衍历》：依托子午线、黄道精准观测数据编撰，完整吸纳岁差、日月运动不均等规律，构建分模块的严谨历法计算体系，精准测算节气、日月食，是古代历法科学性的巅峰之作。`,
+                    '开创大地实测先河，历法体系严谨，影响东亚多国。',
+                    '《大衍历》，完整收录子午线测算数据、水运浑天仪原理、全套日月五星运算法则；《旧唐书・历志》《新唐书・天文志》留存《麟德历》与李淳风、僧一行相关仪器、实测记载。'
+                )">
+                    <h2>麟德历、子午线测量、大衍历</h2>
+                    <div class="period">唐代</div>
+                    <div class="person">李淳风、僧一行</div>
+                    <p>仪器革新与历法精密化</p>
+                </div>
+            </div>
+
+            <!-- ========== 北宋 ========== -->
+            <!-- 数学：贾宪三角、增乘开方法 -->
+            <div class="timeline-item left" data-category="math" data-year="北宋">
+                <div class="timeline-content" onclick="openModal(
+                    '贾宪三角与增乘开方法',
+                    '北宋',
+                    '贾宪',
+                     `1.创制贾宪三角（开方作法本源图）
+绘制出二项式展开系数三角形，直观呈现各次幂展开式系数规律，是后世求解高次方程的核心工具，比西方帕斯卡三角早六百余年。
+2.发明增乘开方法
+依托贾宪三角的系数规律，创立一套逐层累加乘算的机械化开方算法，突破传统仅能开平方、开立方的局限，可统一求解任意高次数字方程，运算步骤简洁、通用性强。
+3.二者配套使用，形成完整的高次方程数值求解体系，解决古代工程、历法测算中的复杂高次数值问题。`,
+                    `代数学重要突破，为后世杨辉、秦九韶等高阶代数研究奠定基础。开创机械化递推计算思路，充分体现中国传统算学实用、程序化的鲜明特点，方法领先西方数百年。`,
+                    '《黄帝九章算经细草》'
+                )">
+                    <h2>贾宪三角、增乘开方法</h2>
+                    <div class="period">北宋</div>
+                    <div class="person">贾宪</div>
+                    <p>高次方程解法创新</p>
+                </div>
+            </div>
+
+            <!-- 天文历法：水运仪象台、新仪象法要 -->
+            <div class="timeline-item right" data-category="astro" data-year="北宋">
+                <div class="timeline-content" onclick="openModal(
+                    '水运仪象台 & 《新仪象法要》',
+                    '北宋',
+                    '苏颂为总设计者，韩公廉精通天文与机械构造，二人合作完成整套仪器研发',
+                     `1.创制水运仪象台
+整台仪器依靠水力驱动，分为三层，集三大功能于一体：顶层浑仪用于实时观测天体；中层浑象自动模拟日月星辰运行；下层机械装置实现自动击鼓、摇铃、报时，是综合性自动化天文设备。
+2.首创并完善擒纵机构
+设计出精准控制水力齿轮运转的擒纵调速结构，稳定仪器运转速度，避免水速不均带来的误差，是后世机械钟表调速装置的雏形。
+3.著录《新仪象法要》
+书中完整留存水运仪象台全套构造图纸、零件尺寸、机械传动原理与天文仪器理论，是我国现存最早、最完整的天文机械工程图文典籍。`,
+                    '古代自动化天文机械巅峰，机械结构领先欧洲。',
+                    '《新仪象法要》'
+                )">
+                    <h2>水运仪象台、新仪象法要</h2>
+                    <div class="period">北宋</div>
+                    <div class="person">苏颂、韩公廉</div>
+                    <p>大型天文自动化仪器</p>
+                </div>
+            </div>
+
+            <!-- 物理科技：梦溪笔谈 -->
+            <div class="timeline-item left" data-category="phy" data-year="北宋">
+                <div class="timeline-content" onclick="openModal(
+                    '《梦溪笔谈》综合科技成就',
+                    '北宋',
+                    '沈括',
+                     `1.磁学领域
+世界最早记载磁偏角现象，发现磁针指向并非严格正北；完整记录人工磁化钢针的工艺，详述不同形制指南针的使用方法，是古代磁学、航海罗盘的核心文献。
+2.声学物理
+完成声学共振实验，以琴弦、纸人演示共鸣现象，清晰阐释声音振动传递规律，是中国古代声学实验经典记录。
+3.光学与力学
+记录透光镜成像原理，解析镜面反射光影规律；开展器物重心、平衡相关力学研究，分析物体稳定与重心位置的关联。
+4.除此之外，书中还收录天文历法、地质地貌、活字印刷、冶金工程等大量跨领域科技观察成果，内容覆盖自然科学与手工业技术。`,
+                    '被誉为中国科学史上的坐标，多发现领先世界。',
+                    '《梦溪笔谈》'
+                )">
+                    <h2>《梦溪笔谈》</h2>
+                    <div class="period">北宋</div>
+                    <div class="person">沈括</div>
+                    <p>百科全书式科技著作</p>
+                </div>
+            </div>
+
+            <!-- ========== 南宋 ========== -->
+            <!-- 数学：大衍求一术 -->
+            <div class="timeline-item right" data-category="math" data-year="南宋">
+                <div class="timeline-content" onclick="openModal(
+                    '大衍求一术（中国剩余定理）',
+                    '南宋',
+                    '秦九韶',
+                     `1.创立大衍求一术
+针对历法推算、物不知数类实际问题，构建一套完整、程序化的算法，专门求解多元一次同余方程组。
+2.完善整套运算逻辑
+统一模数处理、求乘率、合并同余式全流程步骤，解决了此前零散、无通用解法的难题，可适配任意整数模数的同余问题。
+3.算法多用于古代历法中上元积年推算，是天文历法计算的核心数学工具。`,
+                    `属于世界级数论原创成果，西方直到 19 世纪才形成同等完整的同余理论，比秦九韶晚五六百年；
+该算法被国际数学界命名为中国剩余定理，是东方古代数学最具代表性的成就之一；`,
+                    '《数书九章》，书中 “大衍类” 完整记载大衍求一术的推导过程、演算例题与应用场景。'
+                )">
+                    <h2>大衍求一术</h2>
+                    <div class="period">南宋</div>
+                    <div class="person">秦九韶</div>
+                    <p>数论重大成就</p>
+                </div>
+            </div>
+
+            <!-- ========== 元代 ========== -->
+            <!-- 数学：天元术、四元术 -->
+            <div class="timeline-item left" data-category="math" data-year="元朝">
+                <div class="timeline-content" onclick="openModal(
+                    '天元术与四元术',
+                    '元代',
+                    '李冶、朱世杰',
+                   ` 1. 李冶与天元术
+创立 “天元” 记号，以 “天元一” 代表未知数，建立一套规范文字符号体系，能够设立未知数、列出一元高次方程并完成求解，是中国最早系统化的未知数列式方法，实现文字代数。书中结合勾股容圆几何问题，大量演示天元术解方程的完整流程。
+2. 朱世杰与四元术
+在天元术基础上拓展，增设天、地、人、物四元对应四个未知数，建立四元多元高次方程组完整解法；发明消元机械化步骤，可逐步消去多元，转化为一元高次方程求解，突破单未知数限制，拓展古代代数求解边界。`,
+                    '古代代数学顶峰，早于西方符号代数数百年。',
+                    '《测圆海镜》李冶所作、《四元玉鉴》李冶所作'
+                )">
+                    <h2>天元术、四元术</h2>
+                    <div class="period">元代</div>
+                    <div class="person">李冶、朱世杰</div>
+                    <p>古代代数学巅峰</p>
+                </div>
+            </div>
+
+            <!-- 天文历法：简仪、授时历、四海测验 -->
+            <div class="timeline-item right" data-category="astro" data-year="元朝">
+                <div class="timeline-content" onclick="openModal(
+                    '简仪、四海测验、《授时历》',
+                    '元代',
+                    '郭守敬为仪器创制、实测核心，王恂负责历法数值推算，二人协同完成',
+                     `1.革新天文观测仪器
+郭守敬简化、改良传统浑仪，创制简仪，去除冗余环圈，大幅降低观测遮挡，赤道装置设计精度领先世界；配套制造仰仪、高表等设备，精准测量日影、日月星体位置，消除前代仪器观测误差。
+2.四海大范围纬度实测
+在全国设立二十余处观测站点，开展大规模 “四海测验”，统一测定各地北极高度、夏至日影长度，覆盖南北广阔疆域，积累海量实测天文数据。
+3.编订《授时历》
+依托四海测验与新式仪器的精准观测数据编制：取回归年数值精准度极高，和现代公历回归年数值几乎吻合；废除古代历法繁琐的 “上元积年” 算法，简化推算流程，以实测数据为核心构建全新历法体系。`,
+                     `1.仪器层面：简仪的赤道式结构是古代天文仪器的重大革新，长期为东亚天文仪器仿制范本；
+2.实测层面：四海测验是中国古代规模最大的全国天文大地测量，完善全国纬度天象数据库；
+3.历法层面：《授时历》代表中国古代天文历法的最终巅峰，测算精度可与现行公历持平，明代直接沿用三百余年，同时传入朝鲜、日本，深刻影响东亚历法体系`,
+                    '核心史料为《授时历》；《元史・天文志》《元史・历志》留存简仪形制、四海测验各地观测记录。'
+                )">
+                    <h2>简仪、四海测验、授时历</h2>
+                    <div class="period">元代</div>
+                    <div class="person">郭守敬、王恂</div>
+                    <p>天文历法发展至顶峰</p>
+                </div>
+            </div>
+
+            <!-- ========== 明代 ========== -->
+            <!-- 物理科技：物理小识 -->
+            <div class="timeline-item left" data-category="phy" data-year="明朝">
+                <div class="timeline-content" onclick="openModal(
+                    '《物理小识》',
+                    '明代，晚明西学东渐阶段',
+                    '方以智',
+                     `1.光学记录
+书中记载西方传入的望远镜构造与使用原理，记录三棱镜分光色散现象，系统描述光的折射、反射相关自然现象。
+2.中西知识融合
+整合中国古代力学、声学、磁学、热学传统记载，同时收录传教士带来的西方近代物理、天文器械知识，融汇中西自然科学见闻。
+3.内容覆盖光、力、声、热、磁、天文、地质等多个领域，是综合性自然物理笔记`,
+                    '晚明综合物理著作，反映中西科技交流。',
+                    '《物理小识》'
+                )">
+                    <h2>《物理小识》</h2>
+                    <div class="period">明代</div>
+                    <div class="person">方以智</div>
+                    <p>光学与中西科技交流记录</p>
+                </div>
+            </div>
+
+            <!-- 数学：珠算普及、几何原本翻译 -->
+            <div class="timeline-item right" data-category="math" data-year="明朝">
+                <div class="timeline-content" onclick="openModal(
+                    '珠算普及与《几何原本》译介',
+                    '明代，西学东渐初期',
+                    '徐光启为主代表，与利玛窦合作译书',
+                    '珠算全面普及成为主流计算工具；翻译引进西方《几何原本》。',
+                    '实用计算工具革新，开启中西数学融汇阶段。',
+                    '徐光启、利玛窦合译的《几何原本》（前六卷）；明代《算法统宗》等珠算典籍记录珠算体系'
+                )">
+                    <h2>珠算普及、几何原本翻译</h2>
+                    <div class="period">明代</div>
+                    <div class="person">徐光启等</div>
+                    <p>计算工具革新与中西会通</p>
+                </div>
+            </div>
+
+            <!-- 天文历法：崇祯历书 -->
+            <div class="timeline-item left" data-category="astro" data-year="明末">
+                <div class="timeline-content" onclick="openModal(
+                    '《崇祯历书》',
+                    '明末，西学东渐高潮阶段',
+                    '徐光启、李天经',
+                     `1.引进西方先进天文体系
+系统引入第谷建立的宇宙观测体系，抛弃传统浑天说的固有模型，采用西方实测行星运行框架。
+2.引入球面三角学工具
+译介西方球面三角算法，用以精准计算日月五星位置，弥补传统平面测算的误差，革新历法数学计算方法。
+3.全面改革传统历法
+整合西方天文观测仪器理论、行星运动模型、日月食推算公式，对中国沿用千年的传统历法体系进行系统性重构，大幅提升天象预报精度。`,
+                    '传统历法向近代天文转型，为清代《时宪历》奠定基础。',
+                    '《崇祯历书》'
+                )">
+                    <h2>《崇祯历书》</h2>
+                    <div class="period">明末</div>
+                    <div class="person">徐光启、李天经</div>
+                    <p>中西历法融合转型</p>
+                </div>
+            </div>
+
+            <!-- ========== 清代 ========== -->
+            <!-- 数学：尖锥术与微积分引入 -->
+            <div class="timeline-item right" data-category="math" data-year="清朝">
+                <div class="timeline-content" onclick="openModal(
+                    '尖锥术与微积分传入',
+                    '清代',
+                    '李善兰',
+                    `1.自创尖锥术
+独立创立尖锥求积算法，借助几何垛积模型，推导出幂级数展开与无穷级数求和法则，蕴含早期积分思想，是在未接触完整西方微积分体系前，依靠传统垛积、天元术自主发展出的近似微积分理论。
+2.翻译引入西方微积分
+与外国传教士合作翻译西方数理著作，系统引入近代微积分基础理论、运算符号与级数知识，规范积分、微分相关中文术语，首次将完整的西方高等数学体系系统传入国内`,
+                    '晚清传统数学延续，同时接纳西方近代数学。',
+                    '李善兰自著《方圆阐幽》《弧矢启秘》（记载尖锥术）；与伟烈亚力合译《代微积拾级》（微积分经典译著）'
+                )">
+                    <h2>尖锥术、微积分引入</h2>
+                    <div class="period">清代</div>
+                    <div class="person">李善兰</div>
+                    <p>传统数学收尾与近代数学传入</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 详情弹窗 -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h3 id="modalTitle"></h3>
+            <p><strong>年代：</strong><span id="modalPeriod"></span></p>
+            <p><strong>代表人物：</strong><span id="modalPerson"></span></p>
+            <p><strong>主要成就：</strong><span id="modalPrinciple"></span></p>
+            <p><strong>历史价值：</strong><span id="modalValue"></span></p>
+            <p><strong>核心史料：</strong><span id="modalBook"></span></p>
+        </div>
+    </div>
+
+    <script>
+        let modal = document.getElementById("modal");
+        // 打开弹窗
+        function openModal(title, period, person, principle, value, book) {
+            document.getElementById("modalTitle").innerText = title;
+            document.getElementById("modalPeriod").innerText = period;
+            document.getElementById("modalPerson").innerText = person;
+            document.getElementById("modalPrinciple").innerText = principle;
+            document.getElementById("modalValue").innerText = value;
+            document.getElementById("modalBook").innerText = book;
+            modal.style.display = "block";
+        }
+        // 关闭弹窗
+        function closeModal() {
+            modal.style.display = "none";
+        }
+        // 点击弹窗外区域关闭
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // 分类筛选
+        document.getElementById("categorySelect").addEventListener("change", function() {
+            let cat = this.value;
+            let items = document.querySelectorAll(".timeline-item");
+            items.forEach(item => {
+                if (cat === "all" || item.dataset.category === cat) {
+                    item.style.display = "block";
+                } else {
+                    item.style.display = "none";
+                }
+            });
+        });
+
+        // 年代跳转
+        function jumpToYear() {
+            let key = document.getElementById("yearInput").value.trim();
+            if (!key) {
+                alert("请输入朝代或年代！");
+                return;
+            }
+            let items = document.querySelectorAll(".timeline-item");
+            let hasFind = false;
+            items.forEach(item => {
+                if (item.dataset.year.includes(key)) {
+                    item.scrollIntoView({ behavior: "smooth", block: "center" });
+                    let box = item.querySelector(".timeline-content");
+                    box.style.border = "2px solid #8B4513";
+                    setTimeout(()=>{box.style.border = "";}, 2000);
+                    hasFind = true;
+                }
+            });
+            if (!hasFind) alert("未查询到对应年代内容");
+        }
+    </script>
+</body>
+</html>
